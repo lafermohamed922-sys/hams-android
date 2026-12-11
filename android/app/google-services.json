@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "381666526022",
+    "project_id": "hams-69586",
+    "storage_bucket": "hams-69586.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:381666526022:android:81228925cf94ee42915b47",
+        "android_client_info": {
+          "package_name": "com.hams.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBB4gcGRp-4WzbxqPDjyzQqwOYEkLdqNzk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
