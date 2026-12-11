@@ -1,0 +1,11 @@
+{
+  "appId": "com.hams.app",
+  "appName": "همس",
+  "webDir": "www",
+  "server": {
+    "url": "https://hams-69586.web.app",
+    "cleartext": false,
+    "allowNavigation": ["hams-69586.web.app", "hams-notify.vercel.app", "*.firebaseapp.com", "*.googleapis.com"]
+  },
+  "android": { "allowMixedContent": false }
+}
