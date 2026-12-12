@@ -31,7 +31,10 @@ public class BubbleService extends Service {
     static final String PREFS = "hams_bubble";
     static final String CH = "hams_bubble";
     static BubbleService instance = null;
-    static volatile boolean appVisible = true;
+    static volatile boolean appVisible = false;
+    static volatile int pending = 0;          // همسات جديدة لم تُقرأ
+    static Context appCtx = null;
+    static final int[] MSG_IDS = {4218, 4219, 4220};
 
     private WindowManager wm;
     private BubbleView view;
@@ -48,7 +51,7 @@ public class BubbleService extends Service {
         super.onCreate();
         instance = this;
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        size = (int) (58 * getResources().getDisplayMetrics().density);
+        size = (int) (68 * getResources().getDisplayMetrics().density);
     }
 
     @Override
@@ -83,13 +86,40 @@ public class BubbleService extends Service {
     /** يُستدعى من المكوّن الإضافي عند تغيّر ظهور التطبيق. */
     static void setAppVisible(boolean v) {
         appVisible = v;
+        if (v) {
+            pending = 0;
+            try {
+                if (appCtx != null) {
+                    NotificationManager nm = (NotificationManager) appCtx.getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm != null) for (int id : MSG_IDS) nm.cancel(id);
+                }
+            } catch (Exception e) { }
+        }
         final BubbleService s = instance;
         if (s != null) s.h.post(new Runnable() { public void run() { s.refresh(); } });
     }
 
+    /** وصل همس جديد والتطبيق خارج الواجهة: أظهر الفقاعة بعدّاد ونبضة. */
+    static void incoming(Context c) {
+        try {
+            appCtx = c.getApplicationContext();
+            SharedPreferences sp = appCtx.getSharedPreferences(PREFS, MODE_PRIVATE);
+            if (appVisible || !sp.getBoolean("on", false) || !Settings.canDrawOverlays(appCtx)) return;
+            pending++;
+            final BubbleService s = instance;
+            if (s != null) {
+                s.h.post(new Runnable() { public void run() { s.refresh(); } });
+            } else {
+                Intent i = new Intent(appCtx, BubbleService.class);
+                if (Build.VERSION.SDK_INT >= 26) appCtx.startForegroundService(i); else appCtx.startService(i);
+            }
+        } catch (Exception e) { }
+    }
+
     void refresh() {
-        if (appVisible || !Settings.canDrawOverlays(this)) { detach(); return; }
+        if (appVisible || pending <= 0 || !Settings.canDrawOverlays(this)) { detach(); return; }
         attach();
+        if (attached && view != null) { view.setCount(pending); view.pulse(); }
     }
 
     private void attach() {
@@ -121,6 +151,8 @@ public class BubbleService extends Service {
     }
 
     private void openApp() {
+        pending = 0;
+        detach();
         Intent open = new Intent(this, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         startActivity(open);
@@ -137,6 +169,7 @@ public class BubbleService extends Service {
 
     private void hideForever() {
         vib(60);
+        pending = 0;
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("on", false).apply();
         detach();
         stopForeground(true);
